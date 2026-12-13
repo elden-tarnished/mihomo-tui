@@ -53,6 +53,23 @@ class StandalonePackagingTests(unittest.TestCase):
                 # Second init is idempotent
                 self.assertEqual(app.init_config(), 0)
 
+    def test_config_toml_reload_api_enables_api_reload_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / "config.toml"
+            cfg.write_text('api = "127.0.0.1:9099"\nreload = "api"\n')
+            env = {k: v for k, v in os.environ.items() if not k.startswith("MIHOMO_")}
+            env.update({"PYTHONPATH": str(SRC), "MIHOMO_TUI_CONFIG": str(cfg)})
+            code = "from mihomo_tui import settings; print(settings.TEST_INSTANCE, settings.API)"
+            proc = subprocess.run(
+                [sys.executable, "-c", code],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(proc.stdout.strip(), "True 127.0.0.1:9099")
+
     def test_builtin_themes_all_resolve_and_latte_meets_wcag(self):
         for name in ("tokyo-night", "catppuccin-mocha", "catppuccin-latte"):
             pal = display.palette(theme=name)

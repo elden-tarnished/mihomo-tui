@@ -50,6 +50,7 @@ theme = "tokyo-night"
 # config_path = "/etc/mihomo/config.yaml"
 # secret_file = "~/.local/state/mihomo/api-secret"
 # service = "mihomo.service"
+# reload = "api"  # set to "api" for user-owned / macOS Mihomo (no sudo or systemctl)
 
 # Optional custom terminal command for `mihomo-tui --window`
 # terminal = ["kitty", "--class", "mihomo-tui", "--title", "VPN"]

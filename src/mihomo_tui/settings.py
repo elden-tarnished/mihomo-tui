@@ -34,8 +34,8 @@ def _cfg_path(env: str, key: str, default: str | Path) -> Path:
     return Path(os.path.expanduser(str(raw))) if raw else Path(default)
 
 
-# MIHOMO_API set = a test or user-owned instance: reload via the API instead of systemctl.
-TEST_INSTANCE = bool(os.environ.get("MIHOMO_API"))
+# API-reload mode (no sudo/systemctl): enabled by MIHOMO_API env var or `reload = "api"` in config.toml.
+TEST_INSTANCE = bool(os.environ.get("MIHOMO_API")) or str(_CFG.get("reload") or "").lower() == "api"
 API = _cfg_str("MIHOMO_API", "api", "127.0.0.1:9090")
 GROUP = _cfg_str("MIHOMO_GROUP", "group", "PROXY")
 SERVICE = _cfg_str("MIHOMO_SERVICE", "service", "mihomo.service")
