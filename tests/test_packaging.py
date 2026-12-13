@@ -30,6 +30,15 @@ class StandalonePackagingTests(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn(expected, proc.stdout)
+        help_out = subprocess.run(
+            [sys.executable, "-m", "mihomo_tui", "--help"],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+        self.assertIn("telegram-setup", help_out)
+        self.assertIn("telegram-channels", help_out)
 
     def test_init_writes_valid_toml_config(self):
         import tomllib  # noqa: PLC0415

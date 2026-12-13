@@ -21,6 +21,8 @@ commands:
   (default)                 Open the interactive TUI in the current terminal
   init                      Write a starter ~/.config/mihomo-tui/config.toml
   install-admin             Install the root-owned service-account helper (Linux/systemd)
+  telegram-setup            Sign in once for Telegram channel scraping (interactive)
+  telegram-channels         List your Telegram broadcast channels and their numeric IDs
 
 options:
   --window                  Open or toggle the TUI in a floating terminal window
@@ -212,6 +214,24 @@ def init_config() -> int:
     return 0
 
 
+def run_telegram_worker(worker_args: list[str]) -> int:
+    """Invoke the bundled telethon worker script (for --setup / --list-channels)."""
+    from . import common, settings  # noqa: PLC0415
+
+    worker = Path(__file__).with_name("telegram_worker.py")
+    uv = settings.HOME / ".local/bin/uv"
+    uv_bin = str(uv) if uv.is_file() else shutil.which("uv")
+    if uv_bin:
+        cmd = [uv_bin, "run", "--script", str(worker), *worker_args]
+    else:
+        cmd = [sys.executable, str(worker), *worker_args]
+    try:
+        return subprocess.run(cmd, check=False).returncode
+    except FileNotFoundError:
+        common.die("install uv or telethon (`pip install 'mihomo-tui[telegram]'`) to use Telegram commands")
+        return 1
+
+
 def install_admin() -> int:
     """Bundle a root-owned zipapp helper and sudoers rule for Linux systemd Mihomo."""
     import getpass  # noqa: PLC0415
@@ -291,6 +311,10 @@ def main(args: list[str]) -> int:
                 return init_config()
             case ["install-admin"]:
                 return install_admin()
+            case ["telegram-setup"]:
+                return run_telegram_worker(["--setup"])
+            case ["telegram-channels"]:
+                return run_telegram_worker(["--list-channels"])
             case ["--window"]:
                 if not close_window():
                     open_window()

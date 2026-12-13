@@ -13,7 +13,7 @@ Live latency sparklines · Isolated routing pools · Gemini GeoIP poison checks 
 
 <br>
 
-![mihomo-tui main view in Tokyo Night](assets/main-view.png)
+![mihomo-tui main view](assets/main-view.png)
 
 </div>
 
@@ -25,26 +25,26 @@ Live latency sparklines · Isolated routing pools · Gemini GeoIP poison checks 
 - **Built for real proxy management** — live latency rounds, logarithmic 10-check sparklines, dead-node folding, throughput speed tests (`T`), and starred configs (`b`) protected from pruning.
 - **Isolated routing pools** — organize nodes into independent pools (`n`), manage Telegram & HTTP subscription sources inline (`p`), and configure automatic failover order (`f`).
 - **Gemini + YouTube GeoIP poison check (`c` / `C`)** — probes nodes in an isolated temporary Mihomo process without touching your active connection, catching both geo-blocks (`✗ IR`) and poisoned Google consumer GeoIP exits (`✗ GB*`).
-- **Works everywhere** — runs directly in your terminal (`mihomo-tui`) or as a toggleable floating window (`mihomo-tui --window`), with built-in dark & WCAG-checked light themes and cross-platform clipboard support.
+- **Works everywhere** — runs directly in your terminal (`mihomo-tui`) or as a toggleable floating window (`mihomo-tui --window`), with cross-platform clipboard support and built-in themes.
 
 ---
 
 ## Screenshots
 
-### Cross-Pool Search & Inspector *(Catppuccin Mocha)*
+### Cross-Pool Search & Inspector
 Search across every pool by name, country code, source, star, or Gemini verdict (`/`), jump straight to any pool (`Tab`), or switch immediately (`Enter`).
 
-![Cross-pool search in Catppuccin Mocha](assets/search.png)
+![Cross-pool search](assets/search.png)
 
-### Inline Pool Sources & Quota Tracking *(Tokyo Night)*
+### Inline Pool Sources & Quota Tracking
 Press `p` on any pool to inspect linked Telegram channels, HTTP subscriptions (with remaining quota and expiry), refresh status, and live member preview without leaving the dashboard.
 
 ![Inline pool sources panel](assets/pool-sources.png)
 
-### Light Mode & Modal Dialogs *(Catppuccin Latte)*
-Switch themes cleanly — light panels automatically enforce WCAG ≥ 4.5:1 text contrast across every status color.
+### Automatic Failover Order
+Press `f` to toggle and reorder which pools Mihomo's `MAIN` fallback group tries automatically (`J`/`K` to reorder, `Space` to toggle).
 
-![Fallback order modal in Catppuccin Latte](assets/light-modal.png)
+![Fallback order modal](assets/fallback-order.png)
 
 ---
 
@@ -67,7 +67,7 @@ pip install git+https://github.com/elden-tarnished/mihomo-tui
 <summary>Optional extras (clipboard, Telegram scraping, Arch AUR)</summary>
 
 - **Clipboard** (for `y` copy & `A` batch import): `wl-clipboard` (Wayland), `xclip`/`xsel` (X11), or `pbcopy`/`pbpaste` (macOS). Copy falls back to OSC 52 automatically.
-- **Telegram auto-refresh**: install with `uv tool install "git+https://github.com/elden-tarnished/mihomo-tui[telegram]"` (or have `uv` available for the `telethon` worker).
+- **Telegram auto-refresh**: install with `uv tool install "git+https://github.com/elden-tarnished/mihomo-tui[telegram]"` (or have `uv` installed — it runs the bundled `telethon` worker automatically).
 - **Arch Linux**: see [`contrib/aur/PKGBUILD`](contrib/aur/PKGBUILD).
 
 </details>
@@ -86,6 +86,43 @@ mihomo-tui init
 # Open or toggle in a dedicated floating terminal window (kitty / foot / alacritty / wezterm)
 mihomo-tui --window
 ```
+
+---
+
+## Pulling Configs from Telegram
+
+There are **two ways** to import proxy configs from Telegram channels:
+
+### Option A: Zero-setup batch paste (`A`)
+1. Copy one or more Telegram posts containing share links (`vless://`, `vmess://`, `trojan://`, `ss://`, `hy2://`, `tuic://`, etc.) — or HTTP subscription URLs.
+2. Select a target pool in `mihomo-tui` and press **`A`**.
+3. `mihomo-tui` extracts every URI (ignoring surrounding chat text, while carrying forward `Location: 🇩🇪` / `لوکیشن: 🇩🇪` headers), validates each link with your installed Mihomo binary, deduplicates by connection parameters, and appends only working new configs.
+
+### Option B: Linked channels with automatic refresh (`e` / `u`)
+Link one or more public (`@channel`) or private (`-100…`) Telegram channels directly to a custom pool so `mihomo-tui` fetches fresh configs automatically.
+
+**One-time setup:**
+1. Create a free Telegram API app at [my.telegram.org](https://my.telegram.org) (**API development tools**) to get your `api_id` and `api_hash`.
+2. Sign in once from your terminal:
+   ```bash
+   mihomo-tui telegram-setup
+   ```
+   Credentials and your Telethon session stay strictly local in `~/.config/telegram-fetch/` (`0600` permissions).
+3. *(Optional, for private channels)* List your joined broadcast channels and their `-100…` IDs:
+   ```bash
+   mihomo-tui telegram-channels
+   ```
+
+**Link & refresh inside `mihomo-tui`:**
+1. Press **`n`** to create a custom pool (e.g. `Telegram`), then press **`e`**.
+2. Fill in the channel (`@username`, `https://t.me/...`, or `-100…`), refresh **Schedule** (`3h`, `6h`, `08:00,20:00`, or `off`), **Posts** to scan (`1–100`), and **Keep** count (`0–100`).
+3. Press **`u`** to refresh immediately (or **`p` → `+`** to attach additional channels to the same pool).
+
+**How refresh reconciliation works (nothing important gets lost):**
+- Fresh links from the latest posts are parsed by Mihomo and tagged per channel (`· tg-…`).
+- **Protected on every refresh:** manually added links, your **starred (`b`)** configs, the currently active node, and the **top `Keep` fastest live** configs from previous runs.
+- Dead or stale configs from that channel are pruned automatically; if Mihomo rejects the reload, the previous file is restored atomically.
+- For unattended background refreshes on Linux, copy [`contrib/systemd/`](contrib/systemd/) into `~/.config/systemd/user/` and enable `mihomo-tui-telegram.timer`.
 
 ---
 
@@ -121,7 +158,7 @@ Run `mihomo-tui init` to create `~/.config/mihomo-tui/config.toml`:
 ```toml
 api = "127.0.0.1:9090"
 group = "PROXY"
-theme = "tokyo-night" # "tokyo-night", "catppuccin-mocha", or "catppuccin-latte"
+theme = "tokyo-night" # also supports "catppuccin-mocha" and "catppuccin-latte"
 
 # Optional overrides (env vars MIHOMO_API, MIHOMO_CONFIG, MIHOMO_TUI_THEME take precedence)
 # config_path = "/etc/mihomo/config.yaml"
@@ -157,7 +194,7 @@ When `mihomo.service` owns `/etc/mihomo/config.yaml` (`0600`), running `mihomo-t
 ## Desktop Integration & Development
 
 - **Hyprland**: copy [`contrib/hyprland.lua`](contrib/hyprland.lua) for `Super+X` toggle and floating window rules.
-- **Systemd timer** *(scheduled Telegram refreshes)*: copy [`contrib/systemd/`](contrib/systemd/) into `~/.config/systemd/user/` and enable `mihomo-tui-telegram.timer`.
+- **Systemd timer**: copy [`contrib/systemd/`](contrib/systemd/) into `~/.config/systemd/user/` and enable `mihomo-tui-telegram.timer`.
 
 ```bash
 # Run linter & full test suite (unit + 21 property-based invariant tests + Mihomo/tmux integration)
