@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,7 +16,7 @@ SRC = Path(__file__).resolve().parents[1] / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from mihomo_tui import __version__, app, clipboard, display, settings  # noqa: E402
+from mihomo_tui import __version__, app, clipboard, display, pools, routing, settings, subscriptions  # noqa: E402
 
 
 class StandalonePackagingTests(unittest.TestCase):
@@ -86,6 +88,45 @@ class StandalonePackagingTests(unittest.TestCase):
             self.assertEqual(clipboard._paste_cmd(), ["xclip", "-selection", "clipboard", "-o"])
         with mock.patch.object(clipboard.shutil, "which", side_effect=only_pbcopy):
             self.assertEqual(clipboard._copy_cmd(), ["pbcopy"])
+
+    def test_readme_sample_config_is_valid_mihomo_and_editable(self):
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+        match = re.search(r"```yaml\n(.*?)```", readme, re.S)
+        self.assertIsNotNone(match, "README.md must contain a ```yaml sample config")
+        sample = match[1]
+
+        # Must be editable by mihomo-tui's own config editors
+        with_pool = pools.edit_pool_config(sample, "Demo")
+        with_sub = subscriptions.edit_config(
+            with_pool,
+            "example",
+            "https://example.org/sub",
+            ua="mihomo/1.19.34",
+            host="example.org",
+            groups=("AUTO", "PROXY"),
+        )
+        reordered = pools.edit_default_order(with_sub, [routing.pool_auto_route("Demo"), "HAND", "AUTO"])
+        self.assertIn("Pool Auto · Demo", reordered)
+
+        # Must pass real `mihomo -t` when mihomo is installed (always runs in CI)
+        if shutil.which("mihomo"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "providers").mkdir()
+                (root / "providers/nodes.yaml").write_text("proxies:\n  - {name: sample, type: direct}\n")
+                (root / "providers/links.txt").write_text("")
+                conf = root / "config.yaml"
+                conf.write_text(sample)
+                env = {**os.environ, "SAFE_PATHS": str(root)}
+                proc = subprocess.run(
+                    ["mihomo", "-t", "-d", str(root), "-f", str(conf)],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                self.assertIn("test is successful", proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":

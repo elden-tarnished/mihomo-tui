@@ -1,8 +1,8 @@
--- Optional Hyprland bindings and floating window rule for mihomo-tui.
--- Adjust `main_mod` and window size to taste.
+-- Optional Hyprland Lua config snippet (Hyprland 0.56+ Lua config).
+-- For standard hyprland.conf, see contrib/hyprland.conf instead.
 
-bind(main_mod .. ' + X', exec('mihomo-tui --window'), { description = 'VPN picker' })
-bind(main_mod .. ' + ALT + X', exec('mihomo-tui --off'), { description = 'Stop VPN' })
+hl.bind('SUPER, X', 'exec, mihomo-tui --window')
+hl.bind('SUPER ALT, X', 'exec, mihomo-tui --off')
 
 hl.window_rule({
   name = 'mihomo-tui',

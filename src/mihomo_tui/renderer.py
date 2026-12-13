@@ -568,7 +568,7 @@ class Renderer:
                 ("Esc", "back"),
             ]
         elif menu.searching:
-            hints = [("", "Type to filter"), ("↑/↓", "move"), ("⏎", "select"), ("Esc", "done")]
+            hints = [("", "Type to filter"), ("↑/↓", "move"), ("⏎", "select"), ("Esc", "cancel")]
         elif menu.left.item.kind == "disabled":
             hints = [("⏎", "enable"), ("p", "manage"), ("n", "new"), ("?", "help"), ("q", "quit")]
         elif menu.focus == "left":

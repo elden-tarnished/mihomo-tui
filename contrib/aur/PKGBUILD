@@ -9,6 +9,7 @@ license=('MIT')
 depends=('python>=3.11' 'python-yaml')
 optdepends=(
   'mihomo: local proxy core'
+  'python-telethon: Telegram channel auto-refresh'
   'wl-clipboard: Wayland clipboard support'
   'xclip: X11 clipboard support'
   'libnotify: desktop notifications'
