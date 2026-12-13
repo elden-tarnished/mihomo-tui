@@ -1,0 +1,66 @@
+"""Tests for standalone packaging features: config.toml, themes, clipboard, and CLI."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from mihomo_tui import __version__, app, clipboard, display, settings  # noqa: E402
+
+
+class StandalonePackagingTests(unittest.TestCase):
+    def test_cli_help_and_version(self):
+        env = {**os.environ, "PYTHONPATH": str(SRC)}
+        for flag, expected in (("--help", "usage: mihomo-tui"), ("--version", f"mihomo-tui {__version__}")):
+            proc = subprocess.run(
+                [sys.executable, "-m", "mihomo_tui", flag],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn(expected, proc.stdout)
+
+    def test_init_writes_valid_toml_config(self):
+        import tomllib  # noqa: PLC0415
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "mihomo-tui/config.toml"
+            with mock.patch.object(settings, "APP_CONFIG", target):
+                self.assertEqual(app.init_config(), 0)
+                parsed = tomllib.loads(target.read_text())
+                self.assertEqual(parsed["api"], "127.0.0.1:9090")
+                self.assertEqual(parsed["group"], "PROXY")
+                # Second init is idempotent
+                self.assertEqual(app.init_config(), 0)
+
+    def test_builtin_themes_all_resolve_and_latte_meets_wcag(self):
+        for name in ("tokyo-night", "catppuccin-mocha", "catppuccin-latte"):
+            pal = display.palette(theme=name)
+            self.assertEqual(set(pal), set(settings.ROLE_VARS))
+            if name == "catppuccin-latte":
+                for role in ("ok", "warn", "bad", "muted", "loc", "bar", "accent", "key"):
+                    self.assertGreaterEqual(display._contrast(pal[role], pal["panel"]), 4.5, role)
+
+    def test_clipboard_detects_wayland_x11_macos(self):
+        only_xclip = lambda b: "/usr/bin/xclip" if b == "xclip" else None  # noqa: E731
+        only_pbcopy = lambda b: "/usr/bin/pbcopy" if b == "pbcopy" else None  # noqa: E731
+        with mock.patch.object(clipboard.shutil, "which", side_effect=only_xclip):
+            self.assertEqual(clipboard._copy_cmd(), ["xclip", "-selection", "clipboard"])
+            self.assertEqual(clipboard._paste_cmd(), ["xclip", "-selection", "clipboard", "-o"])
+        with mock.patch.object(clipboard.shutil, "which", side_effect=only_pbcopy):
+            self.assertEqual(clipboard._copy_cmd(), ["pbcopy"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,29 @@
+# Maintainer: Seo <your-email@users.noreply.github.com>
+pkgname=mihomo-tui
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Fast, zero-framework terminal UI for Mihomo (Clash Meta)"
+arch=('any')
+url="https://github.com/elden-tarnished/mihomo-tui"
+license=('MIT')
+depends=('python>=3.11' 'python-yaml')
+optdepends=(
+  'mihomo: local proxy core'
+  'wl-clipboard: Wayland clipboard support'
+  'xclip: X11 clipboard support'
+  'libnotify: desktop notifications'
+)
+makedepends=('python-build' 'python-installer' 'python-hatchling' 'python-wheel')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  python -m installer --destdir="$pkgdir" dist/*.whl
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh due Telegram sources in mihomo-tui
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/mihomo-tui --telegram-refresh --due
+TimeoutStartSec=10min
+LogLevelMax=warning
